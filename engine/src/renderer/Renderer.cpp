@@ -145,6 +145,11 @@ void Renderer::destroyMeshResources() {
         destroyBuffer(m_context, mesh.indexBuffer);
         mesh = {};
     }
+    for (auto& mesh : m_meshesDynamic) {
+        destroyBuffer(m_context, mesh.vertexBuffer);
+        destroyBuffer(m_context, mesh.indexBuffer);
+    }
+    m_meshesDynamic.clear();
 }
 
 bool Renderer::createDescriptorResources() {
@@ -197,34 +202,71 @@ bool Renderer::createDescriptorResources() {
     return true;
 }
 
+bool Renderer::uploadMesh(const MeshData& meshData, GpuMesh& gpu) {
+    const u64 vertexSize = meshData.vertices.size() * sizeof(Vertex);
+    if (!createBuffer(m_context, vertexSize,
+                      VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+                      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, gpu.vertexBuffer))
+        return false;
+    if (!uploadBuffer(m_context, gpu.vertexBuffer, meshData.vertices.data(), vertexSize))
+        return false;
+
+    const u64 indexSize = meshData.indices.size() * sizeof(u32);
+    if (!createBuffer(m_context, indexSize,
+                      VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+                      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, gpu.indexBuffer))
+        return false;
+    if (!uploadBuffer(m_context, gpu.indexBuffer, meshData.indices.data(), indexSize))
+        return false;
+
+    gpu.indexCount = static_cast<u32>(meshData.indices.size());
+    gpu.vertexCount = static_cast<u32>(meshData.vertices.size());
+    gpu.bounds = meshData.bounds;
+    return true;
+}
+
 bool Renderer::createPrimitiveMeshes() {
     const std::array<MeshData, 3> data = {makeCubeMesh(1.0f), makeSphereMesh(0.5f, 48, 24),
                                          makePlaneMesh(1.0f, 4)};
     for (usize i = 0; i < data.size(); ++i) {
-        const MeshData& meshData = data[i];
-        GpuMesh& gpu = m_meshes[i];
-
-        const u64 vertexSize = meshData.vertices.size() * sizeof(Vertex);
-        if (!createBuffer(m_context, vertexSize,
-                          VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-                          VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, gpu.vertexBuffer))
-            return false;
-        if (!uploadBuffer(m_context, gpu.vertexBuffer, meshData.vertices.data(), vertexSize))
-            return false;
-
-        const u64 indexSize = meshData.indices.size() * sizeof(u32);
-        if (!createBuffer(m_context, indexSize,
-                          VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-                          VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, gpu.indexBuffer))
-            return false;
-        if (!uploadBuffer(m_context, gpu.indexBuffer, meshData.indices.data(), indexSize))
-            return false;
-
-        gpu.indexCount = static_cast<u32>(meshData.indices.size());
-        gpu.vertexCount = static_cast<u32>(meshData.vertices.size());
-        gpu.bounds = meshData.bounds;
+        if (!uploadMesh(data[i], m_meshes[i])) return false;
     }
     return true;
+}
+
+MeshId Renderer::createMesh(const MeshData& mesh) {
+    if (mesh.vertices.empty() || mesh.indices.empty()) return 0;
+    GpuMesh gpu;
+    if (!uploadMesh(mesh, gpu)) {
+        destroyBuffer(m_context, gpu.vertexBuffer);
+        destroyBuffer(m_context, gpu.indexBuffer);
+        return 0;
+    }
+    m_meshesDynamic.push_back(gpu);
+    return static_cast<MeshId>(3 + (m_meshesDynamic.size() - 1));
+}
+
+void Renderer::destroyMesh(MeshId id) {
+    GpuMesh* mesh = meshFor(id);
+    if (!mesh || id < 3) return;
+    destroyBuffer(m_context, mesh->vertexBuffer);
+    destroyBuffer(m_context, mesh->indexBuffer);
+    mesh->indexCount = 0;
+    mesh->vertexCount = 0;
+}
+
+AABB Renderer::meshBounds(MeshId id) const {
+    if (id < 3) return m_meshes[id].bounds;
+    const usize index = id - 3;
+    if (index >= m_meshesDynamic.size()) return {};
+    return m_meshesDynamic[index].bounds;
+}
+
+Renderer::GpuMesh* Renderer::meshFor(MeshId id) {
+    if (id < 3) return &m_meshes[id];
+    const usize index = id - 3;
+    if (index >= m_meshesDynamic.size()) return nullptr;
+    return &m_meshesDynamic[index];
 }
 
 bool Renderer::createPipelines() {
@@ -495,19 +537,20 @@ void Renderer::recordMeshDraws(VkCommandBuffer commandBuffer) {
                            0, 1, &m_descriptorSets[m_frameIndex], 0, nullptr);
 
     for (const MeshDraw& draw : m_meshDraws) {
-        GpuMesh& mesh = meshFor(draw.primitive);
+        GpuMesh* mesh = meshFor(draw.meshId);
+        if (!mesh || mesh->indexCount == 0) continue;
         const VkDeviceSize offset = 0;
-        vkCmdBindVertexBuffers(commandBuffer, 0, 1, &mesh.vertexBuffer.buffer, &offset);
-        vkCmdBindIndexBuffer(commandBuffer, mesh.indexBuffer.buffer, 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindVertexBuffers(commandBuffer, 0, 1, &mesh->vertexBuffer.buffer, &offset);
+        vkCmdBindIndexBuffer(commandBuffer, mesh->indexBuffer.buffer, 0, VK_INDEX_TYPE_UINT32);
 
         MeshPushConstants push{draw.model, draw.color,
                                Vec4{draw.metallic, draw.roughness, 0.0f, 0.0f}};
         vkCmdPushConstants(commandBuffer, m_meshPipelineLayout,
                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                            sizeof(push), &push);
-        vkCmdDrawIndexed(commandBuffer, mesh.indexCount, 1, 0, 0, 0);
+        vkCmdDrawIndexed(commandBuffer, mesh->indexCount, 1, 0, 0, 0);
         ++m_stats.drawCalls;
-        m_stats.triangles += mesh.indexCount / 3;
+        m_stats.triangles += mesh->indexCount / 3;
     }
 }
 
@@ -531,7 +574,13 @@ void Renderer::recordLineDraws(VkCommandBuffer commandBuffer) {
 
 void Renderer::drawPrimitive(Primitive primitive, const Mat4& model, const Vec4& color,
                              f32 metallic, f32 roughness) {
-    m_meshDraws.push_back({primitive, model, color, metallic, roughness});
+    drawMesh(static_cast<MeshId>(primitive), model, color, metallic, roughness);
+}
+
+void Renderer::drawMesh(MeshId id, const Mat4& model, const Vec4& color, f32 metallic,
+                        f32 roughness) {
+    if (!meshFor(id)) return;
+    m_meshDraws.push_back({id, model, color, metallic, roughness});
 }
 
 void Renderer::drawLine(const Vec3& a, const Vec3& b, const Vec4& color) {
@@ -673,11 +722,6 @@ bool Renderer::needsRecreate() const { return m_frameTarget && m_frameTarget->ne
 bool Renderer::recreateFrameTarget() {
     if (!m_frameTarget) return false;
     return m_frameTarget->recreate(m_config.width, m_config.height);
-}
-
-Renderer::GpuMesh& Renderer::meshFor(Primitive primitive) {
-    const usize index = std::min(static_cast<usize>(primitive), usize{2});
-    return m_meshes[index];
 }
 
 } // namespace phx

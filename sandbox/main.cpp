@@ -4,6 +4,7 @@
 //     phoenix_sandbox --headless --screenshot out.png
 // which renders one frame offscreen and writes it as PNG (used by CI).
 
+#include "phoenix/assets/AssetLoader.hpp"
 #include "phoenix/core/FileSystem.hpp"
 #include "phoenix/core/Log.hpp"
 #include "phoenix/core/Time.hpp"
@@ -36,6 +37,7 @@ struct Options {
     u32 height = 720;
     int frames = 0; // 0 = infinite (windowed) / 1 (headless)
     std::string screenshot = "phoenix_viewport.png";
+    std::string model; // optional glTF/GLB/OBJ to load
 };
 
 Options parseArgs(int argc, char** argv) {
@@ -48,10 +50,11 @@ Options parseArgs(int argc, char** argv) {
         else if (arg == "--height" && i + 1 < argc) options.height = static_cast<u32>(std::stoi(argv[++i]));
         else if (arg == "--frames" && i + 1 < argc) options.frames = std::stoi(argv[++i]);
         else if (arg == "--screenshot" && i + 1 < argc) options.screenshot = argv[++i];
+        else if (arg == "--model" && i + 1 < argc) options.model = argv[++i];
         else if (arg == "--help") {
             Log::write(LogLevel::Info, "Sandbox",
                        "usage: phoenix_sandbox [--headless] [--validation] [--width N] "
-                       "[--height N] [--frames N] [--screenshot file.png]");
+                       "[--height N] [--frames N] [--screenshot file.png] [--model file.gltf]");
         }
     }
     return options;
@@ -60,7 +63,7 @@ Options parseArgs(int argc, char** argv) {
 #if PHX_HAS_VULKAN
 struct DemoObject {
     Entity entity;
-    Primitive primitive = Primitive::Cube;
+    MeshId meshId = 0;
     Vec4 color{1, 1, 1, 1};
     f32 metallic = 0.0f;
     f32 roughness = 0.6f;
@@ -110,6 +113,12 @@ public:
         }
 
         buildScene();
+        if (!m_options.model.empty()) {
+            m_scene.clear();
+            m_objects.clear();
+            m_selected = {};
+            loadModel(m_options.model);
+        }
         m_camera.target = {0, 0.5f, 0};
         m_camera.distance = 8.0f;
         m_camera.yaw = radians(45.0f);
@@ -129,7 +138,7 @@ public:
             transform->local.scale = scale;
             DemoObject object;
             object.entity = entity;
-            object.primitive = primitive;
+            object.meshId = static_cast<MeshId>(primitive);
             object.color = color;
             object.metallic = metallic;
             object.roughness = roughness;
@@ -155,6 +164,48 @@ public:
             transform->local.rotation = Quat::fromEuler({0.0f, radians(20.0f), 0.0f});
         }
         m_scene.updateTransforms();
+    }
+
+    void loadModel(const std::string& path) {
+        std::string error;
+        auto model = m_assets.loadModel(path, &error);
+        if (!model) {
+            PHX_ERROR("Sandbox", "failed to load model '" << path << "': " << error);
+            return;
+        }
+        PHX_INFO("Sandbox", "loaded " << model->name << ": " << model->meshes.size()
+                                      << " mesh(es), " << model->totalTriangles()
+                                      << " triangles");
+        for (const MeshAsset& meshAsset : model->meshes) {
+            const MeshData data{meshAsset.vertices, meshAsset.indices, meshAsset.bounds};
+            const MeshId id = m_renderer.createMesh(data);
+            if (id == 0) {
+                PHX_WARN("Sandbox", "skipping mesh '" << meshAsset.name
+                                                     << "' (GPU upload failed)");
+                continue;
+            }
+            Vec4 color{0.8f, 0.8f, 0.8f, 1.0f};
+            f32 metallic = 0.0f;
+            f32 roughness = 0.6f;
+            if (meshAsset.materialIndex >= 0 &&
+                static_cast<usize>(meshAsset.materialIndex) < model->materials.size()) {
+                const Material& material = model->materials[static_cast<usize>(meshAsset.materialIndex)];
+                color = material.baseColor;
+                metallic = material.metallic;
+                roughness = material.roughness;
+            }
+            const Entity entity = m_scene.createEntity(meshAsset.name);
+            DemoObject object;
+            object.entity = entity;
+            object.meshId = id;
+            object.color = color;
+            object.metallic = metallic;
+            object.roughness = roughness;
+            object.localBounds = meshAsset.bounds;
+            m_objects.push_back(object);
+        }
+        m_scene.updateTransforms();
+        if (!m_objects.empty()) m_selected = m_objects.front().entity;
     }
 
     void handleInput() {
@@ -223,8 +274,8 @@ public:
             const bool selected = object.entity == m_selected;
             Vec4 color = object.color;
             if (selected) color = mix(color, Vec4{1.0f, 0.6f, 0.1f, 1.0f}, 0.35f);
-            renderer.drawPrimitive(object.primitive, transform->world, color, object.metallic,
-                                   object.roughness);
+            renderer.drawMesh(object.meshId, transform->world, color, object.metallic,
+                              object.roughness);
             if (selected) {
                 renderer.drawAABB(object.localBounds.transformed(transform->world),
                                   {1.0f, 0.6f, 0.1f, 1.0f}, true);
@@ -305,6 +356,7 @@ private:
     Window m_window;
     Renderer m_renderer;
     Scene m_scene;
+    AssetRegistry m_assets;
     std::vector<DemoObject> m_objects;
     Camera m_camera;
     Entity m_selected{};

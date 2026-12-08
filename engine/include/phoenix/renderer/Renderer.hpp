@@ -52,6 +52,13 @@ struct Light {
 enum class Primitive { Cube = 0, Sphere, Plane };
 enum class GizmoMode { Translate, Rotate, Scale };
 
+// Id of a GPU mesh. The three procedural primitives always exist at
+// MeshId 0..2; createMesh() appends user meshes.
+using MeshId = u32;
+inline constexpr MeshId kPrimitiveCube = 0;
+inline constexpr MeshId kPrimitiveSphere = 1;
+inline constexpr MeshId kPrimitivePlane = 2;
+
 struct RenderStats {
     u32 drawCalls = 0;
     u32 triangles = 0;
@@ -94,6 +101,13 @@ public:
     // Queues a primitive for this frame.
     void drawPrimitive(Primitive primitive, const Mat4& model, const Vec4& color,
                        f32 metallic = 0.0f, f32 roughness = 0.6f);
+
+    // Uploads a mesh to the GPU and returns its id (0 on failure).
+    MeshId createMesh(const MeshData& mesh);
+    void destroyMesh(MeshId id);
+    void drawMesh(MeshId id, const Mat4& model, const Vec4& color, f32 metallic = 0.0f,
+                  f32 roughness = 0.6f);
+    [[nodiscard]] AABB meshBounds(MeshId id) const;
     void drawLine(const Vec3& a, const Vec3& b, const Vec4& color);
     void drawOverlayLine(const Vec3& a, const Vec3& b, const Vec4& color);
 
@@ -125,7 +139,7 @@ private:
         Vec4 color;
     };
     struct MeshDraw {
-        Primitive primitive;
+        MeshId meshId;
         Mat4 model;
         Vec4 color;
         f32 metallic;
@@ -161,7 +175,8 @@ private:
     void recordLineDraws(VkCommandBuffer commandBuffer);
     void writeCameraUbo(u32 frameIndex);
     [[nodiscard]] u32 frameIndex() const { return m_frameIndex; }
-    GpuMesh& meshFor(Primitive primitive);
+    GpuMesh* meshFor(MeshId id);
+    bool uploadMesh(const MeshData& mesh, GpuMesh& gpu);
     void destroyPipelines();
     void destroyMeshResources();
 
@@ -188,6 +203,7 @@ private:
     VkPipeline m_overlayLinePipeline = VK_NULL_HANDLE;
 
     GpuMesh m_meshes[3];
+    std::vector<GpuMesh> m_meshesDynamic; // ids >= 3
 
     std::vector<GpuBuffer> m_lineBuffers;
     std::vector<GpuBuffer> m_overlayLineBuffers;

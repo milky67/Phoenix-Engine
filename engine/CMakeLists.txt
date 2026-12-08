@@ -1,4 +1,5 @@
 add_library(phoenix STATIC
+    src/assets/AssetLoader.cpp
     src/core/FileSystem.cpp
     src/core/JobSystem.cpp
     src/core/Json.cpp
@@ -62,6 +63,12 @@ endif()
 # --- Assimp asset import -------------------------------------------------------
 if(PHX_HAVE_ASSIMP)
     target_link_libraries(phoenix PUBLIC assimp::assimp)
+    # Some distro builds of assimp omit transitive dependencies from the
+    # exported target; link draco explicitly when present.
+    find_library(DRACO_LIBRARY NAMES draco)
+    if(DRACO_LIBRARY)
+        target_link_libraries(phoenix PUBLIC ${DRACO_LIBRARY})
+    endif()
     target_compile_definitions(phoenix PUBLIC PHX_HAS_ASSIMP=1)
 endif()
 
