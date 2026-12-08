@@ -1,7 +1,10 @@
 add_library(phoenix STATIC
+    src/ai/AI.cpp
     src/animation/Animation.cpp
+    src/animation/IK.cpp
     src/assets/AssetLoader.cpp
     src/audio/Audio.cpp
+    src/cinematic/Timeline.cpp
     src/core/FileSystem.cpp
     src/core/FeatureRegistry.cpp
     src/core/JobSystem.cpp
@@ -9,10 +12,13 @@ add_library(phoenix STATIC
     src/core/Log.cpp
     src/core/Scheduler.cpp
     src/ecs/ECS.cpp
+    src/physics/Cloth.cpp
     src/physics/Physics.cpp
     src/scene/NodeRegistry.cpp
     src/scene/Scene.cpp
     src/platform/Window.cpp
+    src/vfx/Particles.cpp
+    src/world/World.cpp
 )
 
 target_include_directories(phoenix PUBLIC

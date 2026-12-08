@@ -150,7 +150,7 @@ void FeatureRegistry::registerBuiltins() {
     feature("Animation clips + sampling", "Animation", S::Tested, true, true, false, "lerp/slerp keyframes");
     feature("Animation state machine", "Animation", S::Tested, true, true, false, "bool/float/trigger transitions");
     feature("Blend trees / blend spaces", "Animation", S::Planned, false, false, false, "");
-    feature("IK solvers", "Animation", S::Planned, false, false, false, "two-bone, FABRIK, CCD specified");
+    feature("IK solvers", "Animation", S::Tested, true, true, false, "two-bone, FABRIK, CCD, look-at");
     feature("Root motion", "Animation", S::Planned, false, false, false, "");
     feature("Morph targets / blend shapes", "Animation", S::Planned, false, false, false, "");
     feature("Facial animation", "Animation", S::Planned, false, false, false, "");
@@ -158,8 +158,8 @@ void FeatureRegistry::registerBuiltins() {
     feature("Animation compression", "Animation", S::Planned, false, false, false, "");
 
     // --- Hair / cloth ---------------------------------------------------------------
-    feature("Cloth simulation", "Simulation", S::Planned, false, false, false, "verlet cloth specified");
-    feature("Hair strands / groom", "Simulation", S::Planned, false, false, false, "");
+    feature("Cloth simulation", "Simulation", S::Tested, true, true, false, "CPU Verlet cloth: stretch/shear/bend, pins, colliders, wind");
+    feature("Hair strands / groom", "Simulation", S::Prototype, true, true, false, "Verlet strand simulation with LOD tested; groom import and rendering pending");
     feature("GPU cloth / hair", "Simulation", S::Planned, false, false, false, "");
 
     // --- Materials / shaders -----------------------------------------------------------
@@ -169,13 +169,13 @@ void FeatureRegistry::registerBuiltins() {
     feature("Shader hot reload", "Materials", S::Planned, false, false, false, "");
 
     // --- World ---------------------------------------------------------------------------
-    feature("Terrain heightmap", "World", S::Planned, false, false, false, "");
-    feature("Water (Gerstner waves)", "World", S::Planned, false, false, false, "");
+    feature("Terrain heightmap", "World", S::Prototype, true, true, false, "data, bilinear sampling, normals, fBm generation, LOD factor; rendering pending");
+    feature("Water (Gerstner waves)", "World", S::Prototype, true, true, false, "Gerstner simulation, normals, buoyancy tested; rendering pending");
     feature("Sky / atmosphere", "World", S::Planned, false, false, false, "");
     feature("Volumetric clouds/fog", "World", S::Planned, false, false, false, "");
 
     // --- VFX ---------------------------------------------------------------------------------
-    feature("CPU particle system", "VFX", S::Planned, false, false, false, "");
+    feature("CPU particle system", "VFX", S::Tested, true, true, false, "emitter, gravity, attractors, turbulence, over-life color/size");
     feature("GPU particles", "VFX", S::Planned, false, false, false, "");
     feature("Trails / ribbons / beams", "VFX", S::Planned, false, false, false, "");
 
@@ -198,9 +198,9 @@ void FeatureRegistry::registerBuiltins() {
     feature("Console panel", "Editor", S::Planned, false, false, true, "logger ring buffer already available");
 
     // --- Cinematics / AI ---------------------------------------------------------------------------
-    feature("Timeline / sequencer", "Cinematics", S::Planned, false, false, false, "");
-    feature("Navigation mesh + A*", "AI", S::Planned, false, false, false, "");
-    feature("Behavior trees", "AI", S::Planned, false, false, false, "");
+    feature("Timeline / sequencer", "Cinematics", S::Prototype, true, true, false, "tracks, sampling, events, camera cuts tested; editor UI pending");
+    feature("Navigation mesh + A*", "AI", S::Prototype, true, true, false, "grid A* with octile heuristic tested; navmesh baking pending");
+    feature("Behavior trees", "AI", S::Tested, true, true, false, "sequence/selector/inverter/condition/action/repeat");
 
     // --- Platforms ---------------------------------------------------------------------------------
     feature("Linux desktop build", "Platform", S::Tested, true, true, false, "CI: build + tests + headless render");

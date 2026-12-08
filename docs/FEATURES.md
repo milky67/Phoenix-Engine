@@ -2,14 +2,14 @@
 
 Generated from `phx::FeatureRegistry` (85 features). Status meanings: PLANNED (specified, not started), PROTOTYPE (partial), IMPLEMENTED (works, not fully tested), TESTED (automated tests), PRODUCTION_READY (tested + runtime verified).
 
-Summary: **PRODUCTION_READY** 0  **TESTED** 25  **IMPLEMENTED** 10  **PROTOTYPE** 3  **PLANNED** 47  
+Summary: **PRODUCTION_READY** 0  **TESTED** 29  **IMPLEMENTED** 10  **PROTOTYPE** 8  **PLANNED** 38  
 
 ## AI
 
 | Feature | Status | Tests | Runtime | Editor | Notes |
 |---|---|---|---|---|---|
-| Navigation mesh + A* | PLANNED | - | - | - |  |
-| Behavior trees | PLANNED | - | - | - |  |
+| Navigation mesh + A* | PROTOTYPE | yes | yes | - | grid A* with octile heuristic tested; navmesh baking pending |
+| Behavior trees | TESTED | yes | yes | - | sequence/selector/inverter/condition/action/repeat |
 
 ## Animation
 
@@ -19,7 +19,7 @@ Summary: **PRODUCTION_READY** 0  **TESTED** 25  **IMPLEMENTED** 10  **PROTOTYPE*
 | Animation clips + sampling | TESTED | yes | yes | - | lerp/slerp keyframes |
 | Animation state machine | TESTED | yes | yes | - | bool/float/trigger transitions |
 | Blend trees / blend spaces | PLANNED | - | - | - |  |
-| IK solvers | PLANNED | - | - | - | two-bone, FABRIK, CCD specified |
+| IK solvers | TESTED | yes | yes | - | two-bone, FABRIK, CCD, look-at |
 | Root motion | PLANNED | - | - | - |  |
 | Morph targets / blend shapes | PLANNED | - | - | - |  |
 | Facial animation | PLANNED | - | - | - |  |
@@ -50,7 +50,7 @@ Summary: **PRODUCTION_READY** 0  **TESTED** 25  **IMPLEMENTED** 10  **PROTOTYPE*
 
 | Feature | Status | Tests | Runtime | Editor | Notes |
 |---|---|---|---|---|---|
-| Timeline / sequencer | PLANNED | - | - | - |  |
+| Timeline / sequencer | PROTOTYPE | yes | yes | - | tracks, sampling, events, camera cuts tested; editor UI pending |
 
 ## Core
 
@@ -143,15 +143,15 @@ Summary: **PRODUCTION_READY** 0  **TESTED** 25  **IMPLEMENTED** 10  **PROTOTYPE*
 
 | Feature | Status | Tests | Runtime | Editor | Notes |
 |---|---|---|---|---|---|
-| Cloth simulation | PLANNED | - | - | - | verlet cloth specified |
-| Hair strands / groom | PLANNED | - | - | - |  |
+| Cloth simulation | TESTED | yes | yes | - | CPU Verlet cloth: stretch/shear/bend, pins, colliders, wind |
+| Hair strands / groom | PROTOTYPE | yes | yes | - | Verlet strand simulation with LOD tested; groom import and rendering pending |
 | GPU cloth / hair | PLANNED | - | - | - |  |
 
 ## VFX
 
 | Feature | Status | Tests | Runtime | Editor | Notes |
 |---|---|---|---|---|---|
-| CPU particle system | PLANNED | - | - | - |  |
+| CPU particle system | TESTED | yes | yes | - | emitter, gravity, attractors, turbulence, over-life color/size |
 | GPU particles | PLANNED | - | - | - |  |
 | Trails / ribbons / beams | PLANNED | - | - | - |  |
 
@@ -159,8 +159,8 @@ Summary: **PRODUCTION_READY** 0  **TESTED** 25  **IMPLEMENTED** 10  **PROTOTYPE*
 
 | Feature | Status | Tests | Runtime | Editor | Notes |
 |---|---|---|---|---|---|
-| Terrain heightmap | PLANNED | - | - | - |  |
-| Water (Gerstner waves) | PLANNED | - | - | - |  |
+| Terrain heightmap | PROTOTYPE | yes | yes | - | data, bilinear sampling, normals, fBm generation, LOD factor; rendering pending |
+| Water (Gerstner waves) | PROTOTYPE | yes | yes | - | Gerstner simulation, normals, buoyancy tested; rendering pending |
 | Sky / atmosphere | PLANNED | - | - | - |  |
 | Volumetric clouds/fog | PLANNED | - | - | - |  |
 

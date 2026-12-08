@@ -11,6 +11,7 @@ add_executable(phoenix_tests
     test_registry.cpp
     test_scene.cpp
     test_scripting.cpp
+    test_systems.cpp
 )
 
 target_link_libraries(phoenix_tests PRIVATE phoenix)

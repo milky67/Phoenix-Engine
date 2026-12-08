@@ -113,4 +113,151 @@ MeshData makePlaneMesh(f32 size, u32 subdivisions) {
     return mesh;
 }
 
+MeshData makeQuadMesh(f32 size) {
+    MeshData mesh;
+    const f32 h = size * 0.5f;
+    const Vec3 positions[4] = {{-h, 0, -h}, {h, 0, -h}, {h, 0, h}, {-h, 0, h}};
+    const Vec2 uvs[4] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+    for (int i = 0; i < 4; ++i) {
+        Vertex vertex;
+        vertex.position = positions[i];
+        vertex.normal = {0, 1, 0};
+        vertex.uv = uvs[i];
+        vertex.tangent = {1, 0, 0, 1};
+        mesh.vertices.push_back(vertex);
+    }
+    mesh.indices = {0, 1, 2, 2, 3, 0};
+    computeBounds(mesh);
+    return mesh;
+}
+
+MeshData makeCylinderMesh(f32 radius, f32 height, u32 segments) {
+    MeshData mesh;
+    segments = segments < 3 ? 3 : segments;
+    const f32 half = height * 0.5f;
+
+    // Side wall (duplicated vertices per ring for correct normals/uvs).
+    for (u32 i = 0; i <= segments; ++i) {
+        const f32 u = static_cast<f32>(i) / static_cast<f32>(segments);
+        const f32 angle = u * kTwoPi;
+        const f32 x = std::cos(angle);
+        const f32 z = std::sin(angle);
+        Vertex top;
+        top.position = {x * radius, half, z * radius};
+        top.normal = {x, 0, z};
+        top.uv = {u, 0};
+        top.tangent = {-z, 0, x, 1};
+        mesh.vertices.push_back(top);
+        Vertex bottom = top;
+        bottom.position.y = -half;
+        bottom.uv = {u, 1};
+        mesh.vertices.push_back(bottom);
+    }
+    for (u32 i = 0; i < segments; ++i) {
+        const u32 a = i * 2;
+        mesh.indices.insert(mesh.indices.end(), {a, a + 2, a + 1, a + 1, a + 2, a + 3});
+    }
+
+    // Caps.
+    for (int cap = 0; cap < 2; ++cap) {
+        const f32 y = cap == 0 ? half : -half;
+        const Vec3 normal = cap == 0 ? Vec3{0, 1, 0} : Vec3{0, -1, 0};
+        const u32 center = static_cast<u32>(mesh.vertices.size());
+        Vertex middle;
+        middle.position = {0, y, 0};
+        middle.normal = normal;
+        middle.uv = {0.5f, 0.5f};
+        middle.tangent = {1, 0, 0, 1};
+        mesh.vertices.push_back(middle);
+        for (u32 i = 0; i <= segments; ++i) {
+            const f32 angle = static_cast<f32>(i) / static_cast<f32>(segments) * kTwoPi;
+            Vertex rim;
+            rim.position = {std::cos(angle) * radius, y, std::sin(angle) * radius};
+            rim.normal = normal;
+            rim.uv = {std::cos(angle) * 0.5f + 0.5f, std::sin(angle) * 0.5f + 0.5f};
+            rim.tangent = {1, 0, 0, 1};
+            mesh.vertices.push_back(rim);
+        }
+        for (u32 i = 0; i < segments; ++i) {
+            if (cap == 0)
+                mesh.indices.insert(mesh.indices.end(), {center, center + 1 + i, center + 2 + i});
+            else
+                mesh.indices.insert(mesh.indices.end(), {center, center + 2 + i, center + 1 + i});
+        }
+    }
+    computeBounds(mesh);
+    return mesh;
+}
+
+MeshData makeCapsuleMesh(f32 radius, f32 height, u32 segments, u32 rings) {
+    MeshData mesh;
+    segments = segments < 3 ? 3 : segments;
+    rings = rings < 2 ? 2 : rings;
+    const f32 halfBody = std::max((height - 2.0f * radius) * 0.5f, 0.0f);
+
+    for (u32 ring = 0; ring <= rings; ++ring) {
+        const f32 v = static_cast<f32>(ring) / static_cast<f32>(rings);
+        const f32 phi = v * kPi;
+        const f32 cosPhi = std::cos(phi);
+        const f32 sinPhi = std::sin(phi);
+        const f32 centerY = cosPhi >= 0.0f ? halfBody : -halfBody;
+        for (u32 seg = 0; seg <= segments; ++seg) {
+            const f32 u = static_cast<f32>(seg) / static_cast<f32>(segments);
+            const f32 theta = u * kTwoPi;
+            Vertex vertex;
+            vertex.position = {sinPhi * std::cos(theta) * radius,
+                               cosPhi * radius + centerY,
+                               sinPhi * std::sin(theta) * radius};
+            vertex.normal = {sinPhi * std::cos(theta), cosPhi, sinPhi * std::sin(theta)};
+            vertex.uv = {u, v};
+            vertex.tangent = {-std::sin(theta), 0, std::cos(theta), 1};
+            mesh.vertices.push_back(vertex);
+        }
+    }
+    const u32 stride = segments + 1;
+    for (u32 ring = 0; ring < rings; ++ring) {
+        for (u32 seg = 0; seg < segments; ++seg) {
+            const u32 a = ring * stride + seg;
+            const u32 b = a + stride;
+            mesh.indices.insert(mesh.indices.end(), {a, b, a + 1, a + 1, b, b + 1});
+        }
+    }
+    computeBounds(mesh);
+    return mesh;
+}
+
+MeshData makeTorusMesh(f32 majorRadius, f32 minorRadius, u32 majorSegments,
+                       u32 minorSegments) {
+    MeshData mesh;
+    majorSegments = majorSegments < 3 ? 3 : majorSegments;
+    minorSegments = minorSegments < 3 ? 3 : minorSegments;
+
+    for (u32 i = 0; i <= majorSegments; ++i) {
+        const f32 u = static_cast<f32>(i) / static_cast<f32>(majorSegments);
+        const f32 theta = u * kTwoPi;
+        const Vec3 center{std::cos(theta) * majorRadius, 0.0f, std::sin(theta) * majorRadius};
+        const Vec3 outward{std::cos(theta), 0.0f, std::sin(theta)};
+        for (u32 j = 0; j <= minorSegments; ++j) {
+            const f32 v = static_cast<f32>(j) / static_cast<f32>(minorSegments);
+            const f32 phi = v * kTwoPi;
+            Vertex vertex;
+            vertex.normal = outward * std::cos(phi) + kAxisY * std::sin(phi);
+            vertex.position = center + vertex.normal * minorRadius;
+            vertex.uv = {u, v};
+            vertex.tangent = {-std::sin(theta), 0, std::cos(theta), 1};
+            mesh.vertices.push_back(vertex);
+        }
+    }
+    const u32 stride = minorSegments + 1;
+    for (u32 i = 0; i < majorSegments; ++i) {
+        for (u32 j = 0; j < minorSegments; ++j) {
+            const u32 a = i * stride + j;
+            const u32 b = a + stride;
+            mesh.indices.insert(mesh.indices.end(), {a, b, a + 1, a + 1, b, b + 1});
+        }
+    }
+    computeBounds(mesh);
+    return mesh;
+}
+
 } // namespace phx
