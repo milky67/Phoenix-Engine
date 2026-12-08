@@ -1,9 +1,49 @@
 #include "TestHarness.hpp"
 
+#include "phoenix/core/Scheduler.hpp"
 #include "phoenix/events/Event.hpp"
 #include "phoenix/memory/HandlePool.hpp"
 
 using namespace phx;
+
+TEST_CASE("scheduler/fixed timestep accumulation") {
+    Scheduler scheduler;
+    scheduler.setFixedTimestep(0.01f);
+    int fixedSteps = 0;
+    int updates = 0;
+    int renders = 0;
+    scheduler.addCallback(FramePhase::FixedUpdate, [&](f32 dt) {
+        ++fixedSteps;
+        CHECK_NEAR(dt, 0.01f, 1e-6f);
+    });
+    scheduler.addCallback(FramePhase::Update, [&](f32) { ++updates; });
+    scheduler.addCallback(FramePhase::Render, [&](f32) { ++renders; });
+
+    scheduler.tick(0.05f);
+    CHECK_EQ(fixedSteps, 5);
+    CHECK_EQ(updates, 1);
+    CHECK_EQ(renders, 1);
+    CHECK_EQ(scheduler.frameCount(), u64{1});
+
+    // Leftover time carries over to the next tick.
+    scheduler.tick(0.005f);
+    CHECK_EQ(fixedSteps, 5);
+    scheduler.tick(0.005f);
+    CHECK_EQ(fixedSteps, 6);
+}
+
+TEST_CASE("scheduler/priority ordering") {
+    Scheduler scheduler;
+    std::vector<int> order;
+    scheduler.addCallback(FramePhase::Update, [&](f32) { order.push_back(1); }, 0);
+    scheduler.addCallback(FramePhase::Update, [&](f32) { order.push_back(2); }, 10);
+    scheduler.addCallback(FramePhase::Update, [&](f32) { order.push_back(3); }, 5);
+    scheduler.run(FramePhase::Update, 0.016f);
+    CHECK_EQ(order.size(), usize{3});
+    CHECK_EQ(order[0], 2);
+    CHECK_EQ(order[1], 3);
+    CHECK_EQ(order[2], 1);
+}
 
 TEST_CASE("handle pool/create destroy and stale handles") {
     HandlePool<int> pool;
