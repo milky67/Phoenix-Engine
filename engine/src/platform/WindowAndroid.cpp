@@ -15,6 +15,8 @@
 #include <android/input.h>
 #include <android/native_window.h>
 #include <android_native_app_glue.h>
+
+#define VK_USE_PLATFORM_ANDROID_KHR
 #include <vulkan/vulkan.h>
 
 #include <chrono>

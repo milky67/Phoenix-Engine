@@ -16,6 +16,10 @@ endif()
 
 find_package(Python3 COMPONENTS Interpreter QUIET)
 
+if(NOT DEFINED PHX_EMBED_SCRIPT)
+    set(PHX_EMBED_SCRIPT ${PROJECT_SOURCE_DIR}/scripts/embed_spirv.py)
+endif()
+
 set(PHX_SHADER_OUTPUT_DIR ${CMAKE_BINARY_DIR}/shaders_generated)
 file(MAKE_DIRECTORY ${PHX_SHADER_OUTPUT_DIR})
 
@@ -43,9 +47,9 @@ function(phx_add_shaders target)
         add_custom_command(
             OUTPUT ${hdr}
             COMMAND ${Python3_EXECUTABLE}
-                    ${PROJECT_SOURCE_DIR}/scripts/embed_spirv.py
+                    ${PHX_EMBED_SCRIPT}
                     ${spv} ${hdr} ${shader_name}
-            DEPENDS ${spv} ${PROJECT_SOURCE_DIR}/scripts/embed_spirv.py
+            DEPENDS ${spv} ${PHX_EMBED_SCRIPT}
             COMMENT "Embedding shader ${shader_name}"
             VERBATIM)
         list(APPEND generated_headers ${hdr})

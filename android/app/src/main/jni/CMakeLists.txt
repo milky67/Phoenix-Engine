@@ -16,10 +16,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(PHX_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../..")
 get_filename_component(PHX_ROOT "${PHX_ROOT}" ABSOLUTE)
 
+set(PHX_EMBED_SCRIPT "${PHX_ROOT}/scripts/embed_spirv.py")
 include("${PHX_ROOT}/cmake/Shaders.cmake")
 
 file(GLOB_RECURSE PHX_ENGINE_SOURCES CONFIGURE_DEPENDS "${PHX_ROOT}/engine/src/*.cpp")
+# The Android build uses the native window backend, not the SDL2 one.
 list(FILTER PHX_ENGINE_SOURCES EXCLUDE REGEX "/platform/Window\\.cpp$")
+# Lua is not linked into the NDK build yet (no Lua in the NDK).
+list(FILTER PHX_ENGINE_SOURCES EXCLUDE REGEX "/scripting/.*\\.cpp$")
 
 add_library(main SHARED
     main.cpp
@@ -36,6 +40,9 @@ target_compile_definitions(main PRIVATE PHX_HAS_VULKAN=1)
 target_compile_options(main PRIVATE -Wall -Wextra)
 
 target_link_libraries(main PRIVATE vulkan android log)
+
+# Keep the NativeActivity entry point exported from the glue object.
+target_link_options(main PRIVATE -u ANativeActivity_onCreate)
 
 phx_add_shaders(main
     "${PHX_ROOT}/shaders/mesh.vert"

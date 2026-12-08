@@ -19,8 +19,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build g++ \
             glslang-tools libvulkan-dev vulkan-tools mesa-vulkan-drivers \
-            libsdl2-dev liblua5.4-dev libassimp-dev libimgui-dev libstb-dev \
-            libopenal-dev
+            libsdl2-dev liblua5.4-dev libassimp-dev libdraco-dev libimgui-dev \
+            libstb-dev libopenal-dev
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
