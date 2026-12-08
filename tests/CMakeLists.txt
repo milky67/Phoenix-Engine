@@ -5,6 +5,7 @@ add_executable(phoenix_tests
     test_audio.cpp
     test_core.cpp
     test_ecs.cpp
+    test_editor.cpp
     test_json.cpp
     test_math.cpp
     test_physics.cpp

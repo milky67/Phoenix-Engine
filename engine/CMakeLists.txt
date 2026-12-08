@@ -12,6 +12,7 @@ add_library(phoenix STATIC
     src/core/Log.cpp
     src/core/Scheduler.cpp
     src/ecs/ECS.cpp
+    src/editor/Editor.cpp
     src/physics/Cloth.cpp
     src/physics/Physics.cpp
     src/scene/NodeRegistry.cpp

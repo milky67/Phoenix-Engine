@@ -192,7 +192,9 @@ void FeatureRegistry::registerBuiltins() {
 
     // --- Editor ------------------------------------------------------------------------------------
     feature("ImGui editor shell", "Editor", S::Planned, false, false, false, "panels specified; not yet built");
-    feature("Undo/redo system", "Editor", S::Planned, false, false, false, "");
+    feature("Editor core (selection, undo/redo, play mode, inspector, scene I/O)", "Editor", S::Tested, true, true, true, "shared by terminal and future ImGui frontends");
+    feature("Undo/redo system", "Editor", S::Tested, true, true, true, "command stack with scene-snapshot and fine-grained commands");
+    feature("Terminal editor", "Editor", S::Implemented, false, true, false, "working REPL editor: nodes, inspect, transforms, save/load, Lua");
     feature("Prefabs", "Editor", S::Planned, false, false, false, "");
     feature("Asset browser", "Editor", S::Planned, false, false, false, "");
     feature("Console panel", "Editor", S::Planned, false, false, true, "logger ring buffer already available");

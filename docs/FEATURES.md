@@ -1,8 +1,8 @@
 # Phoenix Engine - Feature Registry
 
-Generated from `phx::FeatureRegistry` (85 features). Status meanings: PLANNED (specified, not started), PROTOTYPE (partial), IMPLEMENTED (works, not fully tested), TESTED (automated tests), PRODUCTION_READY (tested + runtime verified).
+Generated from `phx::FeatureRegistry` (87 features). Status meanings: PLANNED (specified, not started), PROTOTYPE (partial), IMPLEMENTED (works, not fully tested), TESTED (automated tests), PRODUCTION_READY (tested + runtime verified).
 
-Summary: **PRODUCTION_READY** 0  **TESTED** 29  **IMPLEMENTED** 10  **PROTOTYPE** 8  **PLANNED** 38  
+Summary: **PRODUCTION_READY** 0  **TESTED** 31  **IMPLEMENTED** 11  **PROTOTYPE** 8  **PLANNED** 37  
 
 ## AI
 
@@ -73,7 +73,9 @@ Summary: **PRODUCTION_READY** 0  **TESTED** 29  **IMPLEMENTED** 10  **PROTOTYPE*
 | Feature | Status | Tests | Runtime | Editor | Notes |
 |---|---|---|---|---|---|
 | ImGui editor shell | PLANNED | - | - | - | panels specified; not yet built |
-| Undo/redo system | PLANNED | - | - | - |  |
+| Editor core (selection, undo/redo, play mode, inspector, scene I/O) | TESTED | yes | yes | yes | shared by terminal and future ImGui frontends |
+| Undo/redo system | TESTED | yes | yes | yes | command stack with scene-snapshot and fine-grained commands |
+| Terminal editor | IMPLEMENTED | - | yes | - | working REPL editor: nodes, inspect, transforms, save/load, Lua |
 | Prefabs | PLANNED | - | - | - |  |
 | Asset browser | PLANNED | - | - | - |  |
 | Console panel | PLANNED | - | - | yes | logger ring buffer already available |
