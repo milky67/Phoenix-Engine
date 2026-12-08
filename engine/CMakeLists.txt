@@ -1,11 +1,14 @@
 add_library(phoenix STATIC
+    src/animation/Animation.cpp
     src/assets/AssetLoader.cpp
+    src/audio/Audio.cpp
     src/core/FileSystem.cpp
     src/core/JobSystem.cpp
     src/core/Json.cpp
     src/core/Log.cpp
     src/core/Scheduler.cpp
     src/ecs/ECS.cpp
+    src/physics/Physics.cpp
     src/scene/Scene.cpp
     src/platform/Window.cpp
 )
@@ -55,6 +58,10 @@ endif()
 
 # --- Lua scripting -----------------------------------------------------------
 if(PHX_HAVE_LUA)
+    target_sources(phoenix PRIVATE
+        src/scripting/LuaState.cpp
+        src/scripting/ScriptEngine.cpp
+    )
     target_link_libraries(phoenix PUBLIC ${LUA_LIBRARIES})
     target_include_directories(phoenix PUBLIC ${LUA_INCLUDE_DIR})
     target_compile_definitions(phoenix PUBLIC PHX_HAS_LUA=1)

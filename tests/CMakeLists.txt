@@ -1,11 +1,15 @@
 add_executable(phoenix_tests
     TestHarness.cpp
+    test_animation.cpp
     test_assets.cpp
+    test_audio.cpp
     test_core.cpp
     test_ecs.cpp
     test_json.cpp
     test_math.cpp
+    test_physics.cpp
     test_scene.cpp
+    test_scripting.cpp
 )
 
 target_link_libraries(phoenix_tests PRIVATE phoenix)
