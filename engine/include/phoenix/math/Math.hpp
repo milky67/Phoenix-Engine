@@ -276,7 +276,10 @@ inline Mat4 Mat4::perspective(f32 fovYRad, f32 aspect, f32 nearZ, f32 farZ) {
     Mat4 r; // zero
     const f32 f = 1.0f / std::tan(fovYRad * 0.5f);
     r.at(0, 0) = f / aspect;
-    r.at(1, 1) = f;
+    // Vulkan's clip space has +Y pointing down while world/view space is
+    // Y-up, so the Y row is negated here. This also restores the expected
+    // counter-clockwise front-face winding after the framebuffer transform.
+    r.at(1, 1) = -f;
     r.at(2, 2) = farZ / (nearZ - farZ);
     r.at(2, 3) = farZ * nearZ / (nearZ - farZ);
     r.at(3, 2) = -1.0f;
@@ -302,10 +305,11 @@ inline Mat4 Mat4::lookAt(const Vec3& eye, const Vec3& center, const Vec3& up) {
 inline Mat4 Mat4::orthographic(f32 left, f32 right, f32 bottom, f32 top, f32 nearZ, f32 farZ) {
     Mat4 r = identity();
     r.at(0, 0) = 2.0f / (right - left);
-    r.at(1, 1) = 2.0f / (top - bottom);
+    // Same Vulkan Y-down convention as perspective().
+    r.at(1, 1) = -2.0f / (top - bottom);
     r.at(2, 2) = 1.0f / (nearZ - farZ);
     r.at(0, 3) = -(right + left) / (right - left);
-    r.at(1, 3) = -(top + bottom) / (top - bottom);
+    r.at(1, 3) = (top + bottom) / (top - bottom);
     r.at(2, 3) = nearZ / (nearZ - farZ);
     return r;
 }

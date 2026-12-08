@@ -48,6 +48,16 @@ TEST_CASE("math/perspective vulkan depth range") {
     CHECK(nearPoint.w > 0.0f);
 }
 
+TEST_CASE("math/perspective vulkan y orientation") {
+    const Mat4 proj = Mat4::perspective(radians(60.0f), 1.0f, 0.1f, 100.0f);
+    const Vec4 above = proj * Vec4{0.0f, 1.0f, -5.0f, 1.0f};
+    const Vec4 below = proj * Vec4{0.0f, -1.0f, -5.0f, 1.0f};
+    // Vulkan framebuffer Y grows downward: a point above the camera must map
+    // to negative NDC Y so it is drawn in the upper half of the image.
+    CHECK(above.y / above.w < 0.0f);
+    CHECK(below.y / below.w > 0.0f);
+}
+
 TEST_CASE("math/lookAt") {
     const Vec3 eye{3, 4, 5};
     const Vec3 target{0, 0, 0};

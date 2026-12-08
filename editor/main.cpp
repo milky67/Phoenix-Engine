@@ -17,6 +17,7 @@
 #endif
 
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -143,12 +144,28 @@ int main(int argc, char** argv) {
                 const auto index = static_cast<usize>(std::distance(entities.begin(), it));
                 std::cout << "created " << entityLabel(scene, entity, index) << '\n';
             }
-        } else if (command == "ls") {
-            const auto& entities = scene.entities();
-            for (usize i = 0; i < entities.size(); ++i) {
-                std::cout << (editor.isSelected(entities[i]) ? "* " : "  ")
-                          << entityLabel(scene, entities[i], i) << '\n';
-            }
+        } else if (command == "ls" || command == "tree") {
+            // Hierarchy tree: roots with indented children.
+            const auto entities = scene.entities();
+            std::vector<bool> visited(entities.size(), false);
+            std::function<void(Entity, int)> printNode = [&](Entity entity, int depth) {
+                const auto it = std::find(entities.begin(), entities.end(), entity);
+                if (it == entities.end()) return;
+                const auto index = static_cast<usize>(std::distance(entities.begin(), it));
+                if (visited[index]) return;
+                visited[index] = true;
+                std::cout << std::string(static_cast<usize>(depth) * 2, ' ')
+                          << (editor.isSelected(entity) ? "* " : "- ")
+                          << entityLabel(scene, entity, index) << '\n';
+                if (const auto* hierarchy = scene.world().get<HierarchyComponent>(entity)) {
+                    for (const Entity child : hierarchy->children)
+                        if (scene.world().alive(child)) printNode(child, depth + 1);
+                }
+            };
+            for (const Entity root : scene.roots()) printNode(root, 0);
+            // Orphans (stale hierarchy links) are still listed.
+            for (usize i = 0; i < entities.size(); ++i)
+                if (!visited[i]) printNode(entities[i], 0);
             std::cout << entities.size() << " entities\n";
         } else if (command == "select" && args.size() >= 2) {
             const Entity entity = resolveEntity(scene, args[1]);

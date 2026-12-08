@@ -378,6 +378,32 @@ TEST_CASE("timeline/applies to scene entities") {
 // ---------------------------------------------------------------------------
 // Procedural meshes
 // ---------------------------------------------------------------------------
+namespace {
+// Signed volume of a triangle soup: positive when the winding is outward
+// (counter-clockwise seen from outside), negative when inside-out.
+f32 signedVolume(const MeshData& mesh) {
+    f32 volume = 0.0f;
+    for (usize i = 0; i + 2 < mesh.indices.size(); i += 3) {
+        const Vec3& a = mesh.vertices[mesh.indices[i]].position;
+        const Vec3& b = mesh.vertices[mesh.indices[i + 1]].position;
+        const Vec3& c = mesh.vertices[mesh.indices[i + 2]].position;
+        volume += a.dot(b.cross(c)) / 6.0f;
+    }
+    return volume;
+}
+} // namespace
+
+TEST_CASE("mesh/winding is outward for closed primitives") {
+    CHECK(makeCubeMesh(1.0f).indices.size() > 0);
+    CHECK_MSG(signedVolume(makeCubeMesh(1.0f)) > 0.0f, "cube is inside-out");
+    CHECK_MSG(signedVolume(makeSphereMesh(0.5f, 24, 12)) > 0.0f, "sphere is inside-out");
+    CHECK_MSG(signedVolume(makeCylinderMesh(0.5f, 1.0f)) > 0.0f, "cylinder is inside-out");
+    CHECK_MSG(signedVolume(makeCapsuleMesh(0.4f, 1.6f)) > 0.0f, "capsule is inside-out");
+    CHECK_MSG(signedVolume(makeTorusMesh()) > 0.0f, "torus is inside-out");
+    // The cube's volume should approximate its geometric volume.
+    CHECK_NEAR(signedVolume(makeCubeMesh(2.0f)), 8.0f, 1e-3f);
+}
+
 TEST_CASE("mesh/procedural primitives") {
     const MeshData capsule = makeCapsuleMesh(0.4f, 1.6f);
     CHECK(capsule.vertices.size() > 0);

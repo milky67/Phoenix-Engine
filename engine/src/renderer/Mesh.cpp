@@ -77,7 +77,7 @@ MeshData makeSphereMesh(f32 radius, u32 segments, u32 rings) {
         for (u32 seg = 0; seg < segments; ++seg) {
             const u32 a = ring * stride + seg;
             const u32 b = a + stride;
-            mesh.indices.insert(mesh.indices.end(), {a, b, a + 1, a + 1, b, b + 1});
+            mesh.indices.insert(mesh.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }
     }
     computeBounds(mesh);
@@ -179,10 +179,10 @@ MeshData makeCylinderMesh(f32 radius, f32 height, u32 segments) {
             mesh.vertices.push_back(rim);
         }
         for (u32 i = 0; i < segments; ++i) {
-            if (cap == 0)
-                mesh.indices.insert(mesh.indices.end(), {center, center + 1 + i, center + 2 + i});
-            else
+            if (cap == 0) // +Y cap: clockwise when seen from above in XZ
                 mesh.indices.insert(mesh.indices.end(), {center, center + 2 + i, center + 1 + i});
+            else
+                mesh.indices.insert(mesh.indices.end(), {center, center + 1 + i, center + 2 + i});
         }
     }
     computeBounds(mesh);
@@ -219,7 +219,7 @@ MeshData makeCapsuleMesh(f32 radius, f32 height, u32 segments, u32 rings) {
         for (u32 seg = 0; seg < segments; ++seg) {
             const u32 a = ring * stride + seg;
             const u32 b = a + stride;
-            mesh.indices.insert(mesh.indices.end(), {a, b, a + 1, a + 1, b, b + 1});
+            mesh.indices.insert(mesh.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }
     }
     computeBounds(mesh);
@@ -253,7 +253,7 @@ MeshData makeTorusMesh(f32 majorRadius, f32 minorRadius, u32 majorSegments,
         for (u32 j = 0; j < minorSegments; ++j) {
             const u32 a = i * stride + j;
             const u32 b = a + stride;
-            mesh.indices.insert(mesh.indices.end(), {a, b, a + 1, a + 1, b, b + 1});
+            mesh.indices.insert(mesh.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }
     }
     computeBounds(mesh);
