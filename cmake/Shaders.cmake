@@ -30,13 +30,14 @@ function(phx_add_shaders target)
     foreach(shader ${ARGN})
         get_filename_component(shader_file ${shader} NAME)
         string(REPLACE "." "_" shader_name ${shader_file})
+        get_filename_component(shader_path ${shader} ABSOLUTE BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
         set(spv ${PHX_SHADER_OUTPUT_DIR}/${shader_name}.spv)
         set(hdr ${PHX_SHADER_OUTPUT_DIR}/${shader_name}.spv.h)
         add_custom_command(
             OUTPUT ${spv}
             COMMAND ${GLSLANG_VALIDATOR} -V --target-env vulkan1.1
-                    -o ${spv} ${CMAKE_CURRENT_SOURCE_DIR}/${shader}
-            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${shader}
+                    -o ${spv} ${shader_path}
+            DEPENDS ${shader_path}
             COMMENT "Compiling shader ${shader}"
             VERBATIM)
         add_custom_command(

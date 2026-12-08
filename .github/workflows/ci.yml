@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux build, tests and headless render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ \
+            glslang-tools libvulkan-dev vulkan-tools mesa-vulkan-drivers \
+            libsdl2-dev liblua5.4-dev libassimp-dev libimgui-dev libstb-dev \
+            libopenal-dev
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Headless viewport render
+        run: |
+          ./build/sandbox/phoenix_sandbox --headless --width 960 --height 540 \
+            --screenshot viewport.png
+          python3 scripts/analyze_screenshot.py viewport.png --expect-nonblank
+
+      - name: Upload viewport screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewport-screenshot
+          path: viewport.png

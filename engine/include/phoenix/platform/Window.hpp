@@ -101,8 +101,15 @@ public:
     [[nodiscard]] u32 width() const { return m_input.width; }
     [[nodiscard]] u32 height() const { return m_input.height; }
 
-    // Raw SDL_Window* (or nullptr). Renderer casts it when creating a surface.
+    // Raw SDL_Window* (or ANativeWindow* on Android), nullptr when unavailable.
     [[nodiscard]] void* nativeHandle() const { return m_window; }
+
+#if defined(__ANDROID__)
+    // On Android the native window is owned by the Activity and arrives
+    // asynchronously. Call this with the android_app* before init(); the
+    // window becomes available after pollEvents() processes APP_CMD_INIT_WINDOW.
+    void attachAndroidApp(void* androidApp);
+#endif
 
     // Required instance extensions for a Vulkan surface (SDL_Vulkan_*).
     [[nodiscard]] std::vector<const char*> vulkanExtensions() const;
