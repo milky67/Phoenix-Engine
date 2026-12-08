@@ -112,6 +112,9 @@ struct Vec4 {
     }
 };
 
+inline Vec4 mix(const Vec4& a, const Vec4& b, f32 t) { return a + (b - a) * t; }
+inline Vec3 mix(const Vec3& a, const Vec3& b, f32 t) { return a + (b - a) * t; }
+
 // ---------------------------------------------------------------------------
 // Mat4 - column-major (Vulkan/OpenGL convention), m[col * 4 + row]
 // ---------------------------------------------------------------------------
