@@ -8,6 +8,7 @@ add_executable(phoenix_tests
     test_json.cpp
     test_math.cpp
     test_physics.cpp
+    test_registry.cpp
     test_scene.cpp
     test_scripting.cpp
 )

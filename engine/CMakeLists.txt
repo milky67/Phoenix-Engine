@@ -3,12 +3,14 @@ add_library(phoenix STATIC
     src/assets/AssetLoader.cpp
     src/audio/Audio.cpp
     src/core/FileSystem.cpp
+    src/core/FeatureRegistry.cpp
     src/core/JobSystem.cpp
     src/core/Json.cpp
     src/core/Log.cpp
     src/core/Scheduler.cpp
     src/ecs/ECS.cpp
     src/physics/Physics.cpp
+    src/scene/NodeRegistry.cpp
     src/scene/Scene.cpp
     src/platform/Window.cpp
 )

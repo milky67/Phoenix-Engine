@@ -5,6 +5,7 @@
 // which renders one frame offscreen and writes it as PNG (used by CI).
 
 #include "phoenix/assets/AssetLoader.hpp"
+#include "phoenix/core/FeatureRegistry.hpp"
 #include "phoenix/core/FileSystem.hpp"
 #include "phoenix/core/Log.hpp"
 #include "phoenix/core/Time.hpp"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iostream>
 #include <string>
 #include <vector>
 
@@ -38,6 +40,7 @@ struct Options {
     int frames = 0; // 0 = infinite (windowed) / 1 (headless)
     std::string screenshot = "phoenix_viewport.png";
     std::string model; // optional glTF/GLB/OBJ to load
+    bool features = false; // print the feature registry and exit
 };
 
 Options parseArgs(int argc, char** argv) {
@@ -51,6 +54,7 @@ Options parseArgs(int argc, char** argv) {
         else if (arg == "--frames" && i + 1 < argc) options.frames = std::stoi(argv[++i]);
         else if (arg == "--screenshot" && i + 1 < argc) options.screenshot = argv[++i];
         else if (arg == "--model" && i + 1 < argc) options.model = argv[++i];
+        else if (arg == "--features") options.features = true;
         else if (arg == "--help") {
             Log::write(LogLevel::Info, "Sandbox",
                        "usage: phoenix_sandbox [--headless] [--validation] [--width N] "
@@ -369,6 +373,12 @@ private:
 int main(int argc, char** argv) {
     Log::init("Phoenix Sandbox");
     const Options options = parseArgs(argc, argv);
+
+    if (options.features) {
+        FeatureRegistry::instance().registerBuiltins();
+        std::cout << FeatureRegistry::instance().toMarkdown();
+        return 0;
+    }
 
 #if PHX_HAS_VULKAN
     Sandbox sandbox;
